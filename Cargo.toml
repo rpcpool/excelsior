@@ -35,7 +35,7 @@ mio = { version = "1", features = ["os-poll", "os-ext", "net"] }
 # Metrics. Default features off: they include `internal-logs`, which logs through
 # `tracing` from whatever thread touches the SDK.
 opentelemetry = { version = "0.31.0", default-features = false, features = ["metrics"] }
-opentelemetry_sdk = { version = "0.31.0", default-features = false, features = [
+opentelemetry_sdk = { version = "0.32.1", default-features = false, features = [
     "metrics",
     "experimental_metrics_custom_reader",
 ] }
