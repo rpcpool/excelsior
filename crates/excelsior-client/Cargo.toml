@@ -1,0 +1,81 @@
+[package]
+name = "excelsior-client"
+description = "A client for excelsior's TCP event stream"
+version = "0.0.1"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+license-file.workspace = true
+
+[features]
+default = ["tls"]
+# `ToProst`: an event decoded again into prost's owned types. Off by default.
+prost = ["dep:excelsior-prost", "dep:prost"]
+# Knobs for tests only, never for production: a TLS sending key's record limit
+# (`TlsConnectorBuilder::record_limit`), so a test can make the client update its key.
+test-tools = ["tls"]
+# `TlsConnector`: TLS over TCP, with rustls. On by default.
+tls = [
+    "dep:aws-lc-rs",
+    "dep:rustls",
+    "dep:rustls-native-certs",
+]
+
+[dependencies]
+# `TlsConnector`'s records, sealed and opened in place once the handshake is over.
+aws-lc-rs = { workspace = true, optional = true }
+# `ByteSize`: the pool's buffer sizes, in its public API.
+bytesize.workspace = true
+excelsior-prost = { workspace = true, optional = true }
+excelsior-proto.workspace = true
+excelsior-protoview.workspace = true
+excelsior-wire.workspace = true
+# Pins `MioRuntime`'s IO thread to its core.
+libc.workspace = true
+# The IO thread reports why it stops.
+log.workspace = true
+# `MioRuntime`'s IO thread polls with it.
+mio.workspace = true
+# The client's metrics, as instruments of the application's meter: the API only; the
+# application picks the SDK and the exporter.
+opentelemetry.workspace = true
+prost = { workspace = true, optional = true }
+protoview.workspace = true
+# `TlsConnector`'s handshake and key schedule, with aws-lc-rs's cryptography, and its
+# default trust: the system's certificate store.
+rustls = { workspace = true, optional = true, features = ["aws_lc_rs"] }
+rustls-native-certs = { workspace = true, optional = true }
+# `TcpConnector` sets a TCP socket's receive buffer before it connects.
+socket2.workspace = true
+thiserror.workspace = true
+# `Joined::subscriber_id`: the session's UUIDv7, as the server's logs name it.
+uuid.workspace = true
+# Wipes the auth token from memory once dropped; see the `secret-material` skill.
+zeroize.workspace = true
+
+# Instrumented atomics for the loom models of `sync`; see `sync::atomic`.
+[target.'cfg(client_loom)'.dependencies]
+loom.workspace = true
+
+[dev-dependencies]
+# The tests test `ToProst`.
+excelsior-client = { path = ".", features = ["prost"] }
+# The test server encodes what it sends with the prost types.
+excelsior-prost.workspace = true
+# Runs the async API's futures in tests, on either runtime.
+futures-lite.workspace = true
+# The mio runtime test's custom connector returns a mio stream.
+mio.workspace = true
+# Collects the client's instruments in tests, as an application's SDK would.
+opentelemetry_sdk.workspace = true
+prost.workspace = true
+# Certificates made up for the TLS tests.
+rcgen.workspace = true
+# The TLS tests' fake server.
+rustls = { workspace = true, features = ["aws_lc_rs"] }
+# The mio runtime's tests await the async API from tokio tasks, to show the IO thread
+# isn't tokio's.
+tokio = { workspace = true, features = ["rt-multi-thread"] }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(client_loom)"] }

@@ -1,0 +1,14 @@
+[package]
+name = "excelsior-wire"
+description = "What excelsior's protocol puts on the wire, whatever the codec: the preamble, the frame header, the hello and terminal frames"
+version = "0.0.1"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+license-file.workspace = true
+
+[dependencies]
+# The account entry frame's `payload_crc`.
+crc32fast.workspace = true
+thiserror.workspace = true
+zle.workspace = true

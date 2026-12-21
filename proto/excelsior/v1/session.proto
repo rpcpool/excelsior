@@ -1,0 +1,284 @@
+// The excelsior wire protocol: the messages that open, control and close a session.
+//
+// The client first sends the 4-byte preamble "EXC1". Then, in both directions, frames: a
+// 4-byte little-endian u32 header (bits 0-24 the payload length, bit 26 the KEYS flag,
+// bit 27 the ZLE flag, bits 28-31 the frame kind), then the payload. A ZLE or KEYS data
+// frame expands to a plain one's payload; see PROTOCOL.md. The client's first frame is a
+// hello frame (kind 2): its
+// protocol version, auth token and name, in a fixed binary layout, not a message of this
+// schema. After it, a data frame (kind 0) holds one message: the client sends
+// ClientMessage frames and the server sends ServerMessage frames. The server ends a
+// session with a terminal frame (kind 1), whose payload is a binary error code and
+// message, not a message of this schema either. See PROTOCOL.md for the whole exchange.
+//
+// Compatibility within v1: fields are only ever added, never renumbered, retyped or
+// reused. Readers ignore fields they don't know. A change that breaks this is v2.
+syntax = "proto3";
+
+package excelsior.v1;
+
+import "excelsior/v1/events.proto";
+
+// ---------------------------------------------------------------------------------------
+// Client → server
+// ---------------------------------------------------------------------------------------
+
+// Every data frame a client sends. The first, right after the hello frame, must be a
+// Join; after it, only UpdateFilter is allowed. Anything else closes the connection.
+//
+// There is no application-level ping: both ends run TCP keepalive. Every session receives
+// the slot statuses, a few each 200 ms slot: a steady sign of life, whatever its filter.
+message ClientMessage {
+  oneof kind {
+    Join join = 1;
+    UpdateFilter update_filter = 2;
+  }
+}
+
+// Opens the session. Sent once, as the first data frame, right after the hello frame and
+// within the server's join timeout. The protocol version, token and client name are in
+// the hello frame.
+message Join {
+  // The rules and address lists. The kinds subscribed are the kinds given rules here,
+  // plus the unfiltered kinds named; at least one. They never change after the join.
+  Subscription subscription = 1;
+}
+
+// A filter: each kind's rules, the unfiltered kinds, and the address lists the rules
+// refer to. An event matches if any rule of its kind matches it, and a rule matches if
+// every condition holds. A kind with no rule receives nothing. Every address, in place
+// or in a list, is a 32-byte public key. Slot statuses and bank events are not
+// filtered: every session receives them.
+message Subscription {
+  repeated AccountRule account = 1;
+  repeated TransactionRule transaction = 2;
+  repeated TransactionRule deshred_transaction = 3;
+  repeated ProgramRule program = 4;
+  // The kinds that take no filter.
+  bool entry = 5;
+  bool block_meta = 6;
+  // Transactions carry their log messages (`meta.log_messages`). Off by default: the
+  // logs are about 40% of a transaction's bytes.
+  bool fetch_log = 7;
+  bool block_footer = 8;
+  // The lists the rules above refer to.
+  repeated AddressList address_list = 10;
+}
+
+// A set of addresses that conditions refer to by id. It lives as long as a rule refers
+// to it.
+message AddressList {
+  // Unique in the session, from 1.
+  uint32 address_list_id = 1;
+  repeated bytes addresses = 2;
+}
+
+// A condition's addresses: written here, or those of a list. Never both.
+message Addresses {
+  repeated bytes addresses = 1;
+  // 0: no list, the addresses are written here.
+  uint32 address_list_id = 2;
+}
+
+// Matches if every condition holds. A rule with no condition must set `any`, and a rule
+// with one must not. A data shape (`data`) counts as a condition.
+message AccountRule {
+  // Unique in the session, across kinds, from 1.
+  uint32 rule_id = 1;
+  bool any = 2;
+  repeated AccountCondition all_of = 3;
+  oneof data {
+    DiscriminatedAccountRule discriminated_account = 4;
+    TokenAccountRule token_account = 5;
+    TokenMintRule token_mint = 6;
+  }
+}
+
+message AccountCondition {
+  oneof condition {
+    Addresses address_is_one_of = 1;
+    Addresses address_is_none_of = 2;
+    // Not on a token rule, whose `program` names the owner.
+    Addresses owner_is_one_of = 3;
+    Addresses owner_is_none_of = 4;
+  }
+}
+
+// Accounts whose data starts with `discriminator`: data[0..len], len 1 to 8. Any other
+// length is refused. The rule gives `owners`, `addresses`, or both.
+message DiscriminatedAccountRule {
+  // The account's owner is one of these.
+  repeated bytes owners = 1;
+  bytes discriminator = 2;
+  repeated FieldCondition all_of = 3;
+  // The account's address is one of these.
+  Addresses addresses = 4;
+}
+
+// The 32 bytes at data[offset..offset + 32], read as a pubkey.
+message FieldCondition {
+  uint32 offset = 1;
+  oneof condition {
+    Addresses pubkey_is_one_of = 2;
+    Addresses pubkey_is_none_of = 3;
+  }
+}
+
+enum TokenProgram {
+  TOKEN_PROGRAM_BOTH = 0;
+  TOKEN_PROGRAM_TOKEN = 1;
+  TOKEN_PROGRAM_TOKEN_2022 = 2;
+}
+
+message TokenAccountRule {
+  TokenProgram program = 1;
+  repeated TokenAccountCondition all_of = 2;
+}
+
+message TokenAccountCondition {
+  oneof condition {
+    Addresses mint_is_one_of = 1;
+    Addresses mint_is_none_of = 2;
+    Addresses token_owner_is_one_of = 3;
+    Addresses token_owner_is_none_of = 4;
+    Addresses delegate_is_one_of = 5;
+    Addresses delegate_is_none_of = 6;
+    Addresses close_authority_is_one_of = 7;
+    Addresses close_authority_is_none_of = 8;
+  }
+}
+
+message TokenMintRule {
+  TokenProgram program = 1;
+  repeated TokenMintCondition all_of = 2;
+}
+
+message TokenMintCondition {
+  oneof condition {
+    Addresses mint_authority_is_one_of = 1;
+    Addresses mint_authority_is_none_of = 2;
+    Addresses freeze_authority_is_one_of = 3;
+    Addresses freeze_authority_is_none_of = 4;
+  }
+}
+
+message TransactionRule {
+  uint32 rule_id = 1;
+  bool any = 2;
+  repeated TransactionCondition all_of = 3;
+}
+
+// `touches` is every address of the transaction; `writes` the ones it may write; `reads`
+// the ones it only reads. Static and loaded from lookup tables.
+message TransactionCondition {
+  oneof condition {
+    Addresses touches_one_of = 1;
+    Addresses touches_none_of = 2;
+    Addresses writes_one_of = 3;
+    Addresses writes_none_of = 4;
+    Addresses reads_one_of = 5;
+    Addresses reads_none_of = 6;
+  }
+}
+
+// Program events: the account's own address. To follow a program, list its program id
+// and its program data address: after the first deploy, every change writes only the
+// program data.
+message ProgramRule {
+  uint32 rule_id = 1;
+  bool any = 2;
+  repeated ProgramCondition all_of = 3;
+}
+
+message ProgramCondition {
+  oneof condition {
+    Addresses address_is_one_of = 1;
+    Addresses address_is_none_of = 2;
+  }
+}
+
+// Changes the rules and address lists; the kinds can't change. Answered by
+// FilterUpdated, or, if it can't be applied, by the end of the session: a terminal frame
+// saying why.
+message UpdateFilter {
+  // Chosen by the client and echoed in FilterUpdated.
+  uint64 request_id = 1;
+  FilterChange change = 2;
+}
+
+// Applied as a whole, and checked on its result. The lists come first, so a rule may
+// refer to a list its own change adds. Once applied, a list no rule refers to is dropped.
+message FilterChange {
+  repeated RuleChange changes = 1;
+  // Each id must name no list.
+  repeated AddressList add_address_lists = 2;
+  // Each id must name a list.
+  repeated AddressListDelta address_list_deltas = 3;
+}
+
+// Addresses added to and removed from a list. Adding one the list has, or removing one
+// it doesn't, does nothing.
+message AddressListDelta {
+  uint32 address_list_id = 1;
+  repeated bytes add = 2;
+  repeated bytes remove = 3;
+}
+
+message RuleChange {
+  oneof change {
+    // Adds the rule, or replaces the one with its id, which must be of the same kind.
+    AccountRule put_account = 1;
+    TransactionRule put_transaction = 2;
+    TransactionRule put_deshred_transaction = 3;
+    ProgramRule put_program = 4;
+    // A rule_id; one that names no rule does nothing.
+    uint32 remove = 5;
+  }
+}
+
+// ---------------------------------------------------------------------------------------
+// Server → client
+// ---------------------------------------------------------------------------------------
+
+// Every data frame the server sends. Field 1 is the one sent most, so its tag is one
+// byte. The end of a session isn't one of these: a refused Join and a closed session
+// both end with a terminal frame (see PROTOCOL.md).
+message ServerMessage {
+  oneof kind {
+    Event event = 1;
+    Joined joined = 2;
+    FilterUpdated filter_updated = 3;
+  }
+}
+
+// The join succeeded. Always the first frame of a session that was accepted; the events
+// that follow it are the client's stream.
+message Joined {
+  // This session's id: a UUIDv7 (RFC 9562), 16 bytes, unique across servers and
+  // restarts. Its first 48 bits are when the server accepted the connection, in Unix
+  // milliseconds. The server's logs name the session by it: quote it when asking about
+  // one.
+  bytes session_id = 1;
+  // Random, drawn when the server starts; a new one means the server restarted.
+  fixed64 instance_id = 2;
+  // The server's software and its version, as an HTTP User-Agent names a product:
+  // "excelsior-geyser-plugin/0.1.0 (agave/4.4.0)". For logs; never parsed.
+  string server_version = 3;
+  // The wire protocol version the server speaks on this connection: the one the hello
+  // asked for, 1. A client that speaks another must close the connection: absent, it
+  // reads 0, from a server older than this field.
+  uint32 protocol_version = 4;
+  // How many large accounts the server keeps for account deltas: it sends an account's
+  // writes as account delta frames while it keeps that account. 0: deltas are off.
+  uint32 delta_max_accounts = 5;
+  // An account's write can come as an account delta frame only with more data than
+  // this many bytes. Vote accounts never do: they come as account entry frames.
+  uint32 delta_min_data_len = 6;
+}
+
+// An UpdateFilter was applied. Every event after this message is matched with the new
+// rules and lists, until the next FilterUpdated.
+message FilterUpdated {
+  uint64 request_id = 1;
+}
+

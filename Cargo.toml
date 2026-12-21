@@ -1,0 +1,76 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.98.1"
+license = "Apache-2.0"
+license-file = "LICENSE"
+
+[workspace.dependencies]
+# The workspace's own crates.
+excelsior-client = { path = "crates/excelsior-client" }
+excelsior-prost = { path = "crates/excelsior-prost" }
+excelsior-proto = { path = "crates/excelsior-proto" }
+excelsior-protoview = { path = "crates/excelsior-protoview" }
+excelsior-wire = { path = "crates/excelsior-wire" }
+
+# The client's TLS records: AES-GCM with VAES and AVX-512 where the CPU has them, chosen
+# at runtime; see `excelsior-client`'s `rt::mio::tls::record`.
+aws-lc-rs = { version = "1.19.0", default-features = false, features = ["aws-lc-sys"] }
+# Sizes in bytes, in public APIs: the client pool's buffers.
+bytesize = "2.7.0"
+# The account entry frame's CRC-32 of the plain payload; hardware-accelerated.
+crc32fast = "1.5.0"
+# Program data addresses (`excelsior-proto`'s `program`): an address must not be a curve
+# point, checked by decompressing it. Pure Rust, so the client stays portable.
+curve25519-dalek = { version = "5.0.0", default-features = false }
+# The client tests' executor for its async API; no runtime.
+futures-lite = "2.6.1"
+libc = "0.2.190"
+log = "0.4.34"
+loom = "0.7.2"
+mio = { version = "1", features = ["os-poll", "os-ext", "net"] }
+# Metrics. Default features off: they include `internal-logs`, which logs through
+# `tracing` from whatever thread touches the SDK.
+opentelemetry = { version = "0.31.0", default-features = false, features = ["metrics"] }
+opentelemetry_sdk = { version = "0.31.0", default-features = false, features = [
+    "metrics",
+    "experimental_metrics_custom_reader",
+] }
+prost = "0.14.4"
+prost-build = "0.14.4"
+# Allocation-free protobuf views of the protocol's messages, generated at build time.
+protoview = "0.1.0"
+protoview-build = "0.1.0"
+protox = "0.10.0"
+# Certificates made up for the TLS tests, signed with aws-lc-rs, the client's provider.
+rcgen = { version = "0.13.2", default-features = false, features = ["aws_lc_rs", "pem"] }
+# TLS: the handshake and the key schedule. TLS 1.3 only (no `tls12`), with aws-lc-rs as
+# the provider.
+rustls = { version = "0.23.46", default-features = false, features = ["std"] }
+# The client's default trust: the operating system's certificate store.
+rustls-native-certs = "0.8.5"
+# Program data addresses (`excelsior-proto`'s `program`): a SHA-256 of the program id,
+# the loader and a marker.
+sha2 = { version = "0.11.1", default-features = false }
+socket2 = { version = "0.6.5", features = ["all"] }
+thiserror = "2"
+# Only for the client's tests, which await its API from tokio tasks.
+tokio = { version = "1.54.1", default-features = false, features = [
+    "rt",
+    "net",
+    "time",
+    "io-util",
+    "sync",
+    "macros",
+] }
+# UUIDv7 session ids: the client only reads them.
+uuid = "1.29.0"
+# Wipes secrets (TLS keys, auth tokens) when they are dropped; rustls already depends on
+# it.
+zeroize = { version = "1.9.1", features = ["derive"] }
+# ZLE compression: a frame's payload with its runs of zero words left out, AVX-512 when
+# the CPU has it.
+zle = "0.1.0"

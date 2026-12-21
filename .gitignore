@@ -1,0 +1,15 @@
+/target
+# Sampled Dragon's Mouth data (samples/samples.bin): large, and local.
+/samples/
+# Local Claude Code settings stay out of the repo; the project's skills and rules are
+# shared.
+/.claude/*
+!/.claude/skills/
+!/.claude/rules/
+.local
+.env
+# Scratch output kept locally, such as account-stats reports.
+/tmp/
+*.tar.gz
+# Self-signed test certificates and their keys, made locally.
+/.cert/
