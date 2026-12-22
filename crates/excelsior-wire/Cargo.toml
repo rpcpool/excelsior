@@ -1,11 +1,12 @@
 [package]
 name = "excelsior-wire"
 description = "What excelsior's protocol puts on the wire, whatever the codec: the preamble, the frame header, the hello and terminal frames"
-version = "0.0.1-rc1"
+version = "0.1.0-rc1"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 license-file.workspace = true
+repository.workspace = true
 
 [dependencies]
 # The account entry frame's `payload_crc`.

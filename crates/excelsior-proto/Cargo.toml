@@ -1,11 +1,12 @@
 [package]
 name = "excelsior-proto"
 description = "The client side of excelsior's protocol, without IO: what a client sends and receives, as a state machine"
-version = "0.0.1-rc1"
+version = "0.1.0-rc1"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 license-file.workspace = true
+repository.workspace = true
 
 [features]
 default = ["prost"]
