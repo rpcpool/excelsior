@@ -1,13 +1,13 @@
-//! Generates the read views of `proto/excelsior/v1` with `protoview-build`, one file per
-//! package: `OUT_DIR/excelsior.v1.rs`, included at the crate's root.
+//! Generates the read views of `excelsior-protobuf-src`'s `.proto` files with
+//! `protoview-build`, one file per package: `OUT_DIR/excelsior.v1.rs`, included at the
+//! crate's root.
 //!
 //! `protoview-build` compiles the `.proto` files with `protox`, so the build needs no
 //! `protoc`.
 
-use std::{error::Error, path::PathBuf};
+use std::{error::Error, path::Path};
 
-/// The protocol's files, relative to the include root.
-const FILES: [&str; 2] = ["excelsior/v1/session.proto", "excelsior/v1/events.proto"];
+use excelsior_protobuf_src::{FILES, INCLUDE_DIR};
 
 /// Compiles the `.proto` files and generates their views.
 ///
@@ -20,7 +20,7 @@ const FILES: [&str; 2] = ["excelsior/v1/session.proto", "excelsior/v1/events.pro
 /// Returns the error if a `.proto` file doesn't compile, uses something `protoview-build`
 /// doesn't support, or the code can't be written.
 fn main() -> Result<(), Box<dyn Error>> {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../proto");
+    let root = Path::new(INCLUDE_DIR);
     let files = FILES.map(|file| root.join(file));
     // The schema lives outside this crate, where Cargo doesn't look on its own: without
     // these, a changed `.proto` file would leave the views stale.
@@ -29,7 +29,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         println!("cargo:rerun-if-changed={}", file.display());
     }
     protoview_build::Config::new()
-        .include(&root)
+        .include(root)
         // A UUID: parsing refuses any other length, an absent id included.
         .fixed_bytes(".excelsior.v1.Joined.session_id", 16)
         .fixed_bytes(".excelsior.v1.Account.pubkey", 32)

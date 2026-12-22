@@ -4,7 +4,7 @@ Guidance for anyone, human or agent, changing the code in this repository. [READ
 
 ## What this repository holds
 
-The Rust client for excelsior's event stream, and the protocol it speaks. The server isn't here: [`proto/excelsior/v1/PROTOCOL.md`](proto/excelsior/v1/PROTOCOL.md) is the contract between the two, with the messages in `session.proto` and `events.proto`.
+The Rust client for excelsior's event stream, and the protocol it speaks. The server isn't here: [`PROTOCOL.md`](crates/excelsior-protobuf-src/proto/excelsior/v1/PROTOCOL.md) is the contract between the two, with the messages in `session.proto` and `events.proto`.
 
 | Crate | Role |
 |---|---|
@@ -12,6 +12,7 @@ The Rust client for excelsior's event stream, and the protocol it speaks. The se
 | `excelsior-proto` | The client side of the protocol without IO: subscriptions, rules, filter changes, key tables, account deltas and entries. |
 | `excelsior-protoview` | Allocation-free read views of the `.proto` messages, generated at build time. |
 | `excelsior-prost` | The same messages as `prost` types: what the client encodes, and what the tests' fake server sends. |
+| `excelsior-protobuf-src` | The `.proto` files and `PROTOCOL.md`, with their paths for build scripts. No dependency. |
 | `excelsior-wire` | The framing every codec shares: the preamble, the 8-byte frame header, the hello and terminal frames, ZLE. |
 
 The build needs no `protoc`: `protox` compiles the `.proto` files in Rust.

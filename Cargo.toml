@@ -13,6 +13,7 @@ license-file = "LICENSE"
 excelsior-client = { path = "crates/excelsior-client" }
 excelsior-prost = { path = "crates/excelsior-prost" }
 excelsior-proto = { path = "crates/excelsior-proto" }
+excelsior-protobuf-src = { path = "crates/excelsior-protobuf-src" }
 excelsior-protoview = { path = "crates/excelsior-protoview" }
 excelsior-wire = { path = "crates/excelsior-wire" }
 

@@ -12,4 +12,6 @@ protoview.workspace = true
 
 # Generates the views.
 [build-dependencies]
+# The `.proto` files the views are generated from.
+excelsior-protobuf-src.workspace = true
 protoview-build.workspace = true

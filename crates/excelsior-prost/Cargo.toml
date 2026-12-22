@@ -11,5 +11,7 @@ license-file.workspace = true
 prost = { workspace = true }
 
 [build-dependencies]
+# The `.proto` files the types are generated from.
+excelsior-protobuf-src = { workspace = true }
 prost-build = { workspace = true }
 protox = { workspace = true }

@@ -258,6 +258,7 @@ dependencies = [
 name = "excelsior-prost"
 version = "0.0.1-rc1"
 dependencies = [
+ "excelsior-protobuf-src",
  "prost",
  "prost-build",
  "protox 0.10.0",
@@ -276,9 +277,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "excelsior-protobuf-src"
+version = "0.0.1-rc1"
+
+[[package]]
 name = "excelsior-protoview"
 version = "0.0.1-rc1"
 dependencies = [
+ "excelsior-protobuf-src",
  "protoview",
  "protoview-build",
 ]

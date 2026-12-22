@@ -216,7 +216,7 @@ let mut subscription = Subscription::new();
 subscription.send_all_closed_account();
 ```
 
-[PROTOCOL.md](proto/excelsior/v1/PROTOCOL.md#closed-accounts) has the details.
+[PROTOCOL.md](crates/excelsior-protobuf-src/proto/excelsior/v1/PROTOCOL.md#closed-accounts) has the details.
 
 ## Changing the filter
 
@@ -300,6 +300,7 @@ The crate docs (`cargo doc -p excelsior-client --open`) cover each of these, wit
 | [`excelsior-protoview`](crates/excelsior-protoview) | Read-only, allocation-free views of the protobuf messages, generated at build time. The events you receive are these views. |
 | [`excelsior-prost`](crates/excelsior-prost) | The same messages as `prost` types, for code that wants owned values. |
 | [`excelsior-wire`](crates/excelsior-wire) | The wire framing. |
+| [`excelsior-protobuf-src`](crates/excelsior-protobuf-src) | The `.proto` files and the protocol's specification, `PROTOCOL.md`, for build scripts that generate their own code. |
 
 ## License
 
