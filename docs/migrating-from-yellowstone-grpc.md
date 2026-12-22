@@ -103,7 +103,7 @@ The meta differs in these fields. The others (`fee`, balances, rewards, `compute
 | `SubscribeUpdateBlockMeta.entries_count` | `entry_count()`: 0 for a block this validator produced |
 | `SubscribeUpdateEntry` | `Entry`: the same fields |
 | `SubscribeUpdateBlockFooter.block_producer_time_nanos`, `block_user_agent` | `BlockFooter::producer_time_nanos()`, `user_agent()` |
-| `SubscribeUpdateBlockFooter.block_final_cert`, `skip_reward_cert`, `notar_reward_cert` | `final_cert()`, `skip_reward_cert()`, `notar_reward_cert()`, in their own layout: see [`events.proto`](../proto/excelsior/v1/events.proto) |
+| `SubscribeUpdateBlockFooter.block_final_cert`, `skip_reward_cert`, `notar_reward_cert` | `final_cert()`, `skip_reward_cert()`, `notar_reward_cert()`, in their own layout: see [`events.proto`](../crates/excelsior-protobuf-src/proto/excelsior/v1/events.proto) |
 
 ## Filters
 
