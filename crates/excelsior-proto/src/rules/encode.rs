@@ -50,6 +50,7 @@ pub fn subscription_message(subscription: &Subscription) -> v1::Subscription {
         entry: unfiltered.entry,
         block_meta: unfiltered.block_meta,
         fetch_log: subscription.fetches_log(),
+        send_all_closed_account: subscription.sends_all_closed_accounts(),
         block_footer: unfiltered.block_footer,
         address_list: subscription
             .address_lists()

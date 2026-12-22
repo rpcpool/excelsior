@@ -21,7 +21,7 @@ Each `SubscribeUpdate` variant, and the `Payload` of `excelsior_client::views::e
 
 | `SubscribeUpdate` | excelsior `Payload` | Notes |
 |---|---|---|
-| `account` | `Account` | An account the upgradeable BPF loader owns comes as `Program` or `ProgramBuffer` instead, never as `Account`. |
+| `account` | `Account` | An account the upgradeable BPF loader owns comes as `Program` or `ProgramBuffer` instead, never as `Account`. A token account's close also comes as `ClosedTokenAccount`, with its mint and token owner. |
 | `slot` | `SlotStatus`, `BankStarted`, `BankDiscarded` | See [Slot statuses](#slot-statuses). Every session receives them, whatever its rules. |
 | `transaction` | `Transaction` | |
 | `transaction_status` | `Transaction` | There is no smaller variant. Read the error in `meta().err()`. |

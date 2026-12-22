@@ -24,6 +24,9 @@ message Event {
     SlotStatus slot_status = 6;
     BlockMeta block_meta = 7;
     BlockFooter block_footer = 8;
+    // A token account a transaction closed, with what it held before. Part of the
+    // account kind: the account rules match it (see PROTOCOL.md, "Closed token accounts").
+    ClosedTokenAccount closed_token_account = 9;
     // A program, its program data, or a closed one: an account the upgradeable BPF
     // loader owns, other than a buffer. Never sent as `account`.
     Account program = 11;
@@ -55,6 +58,28 @@ message Account {
   optional bytes txn_signature = 9;
   // The account's data. Last, because it can be up to 10 MiB.
   bytes data = 15;
+}
+
+// A token account a successful transaction closed: a token account before the
+// transaction, with 0 lamports after it. Built from that transaction, it comes before the
+// transaction in the stream. Its last write still comes as `account`, in no set order
+// with either.
+message ClosedTokenAccount {
+  uint64 slot = 1;
+  uint64 bank_id = 2;
+  bytes pubkey = 3;
+  // The token program that owned it: Token or Token-2022.
+  bytes program_id = 4;
+  bytes mint = 5;
+  // The wallet that owned the tokens.
+  bytes token_owner = 6;
+  // Its balance before the close, in the mint's smallest unit: 0 on a normal close.
+  uint64 amount = 7;
+  // Below 256: protobuf has no 8-bit integer.
+  uint32 decimals = 8;
+  // The transaction that closed it, and that transaction's position in the block.
+  bytes txn_signature = 9;
+  uint64 transaction_index = 10;
 }
 
 // A write to an upgradeable BPF loader buffer: the account and the buffer's header, but

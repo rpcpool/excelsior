@@ -54,6 +54,8 @@ pub struct Subscription {
     unfiltered: UnfilteredKinds,
     /// Whether transactions carry their log messages.
     fetch_log: bool,
+    /// Whether every closed account's write comes, whatever the account rules say.
+    send_all_closed_account: bool,
 }
 
 /// A subscription's rules, lists and unfiltered kinds, field by field: what a decoder
@@ -74,6 +76,8 @@ pub struct SubscriptionParts {
     pub unfiltered: UnfilteredKinds,
     /// Whether transactions carry their log messages.
     pub fetch_log: bool,
+    /// Whether every closed account's write comes, whatever the account rules say.
+    pub send_all_closed_account: bool,
 }
 
 impl Default for Subscription {
@@ -98,6 +102,7 @@ impl Subscription {
             address_lists: Vec::new(),
             unfiltered: UnfilteredKinds::default(),
             fetch_log: false,
+            send_all_closed_account: false,
         }
     }
 
@@ -154,6 +159,7 @@ impl Subscription {
             address_lists,
             unfiltered,
             fetch_log,
+            send_all_closed_account,
         } = parts;
         let last_rule_id = account_rules
             .iter()
@@ -181,6 +187,7 @@ impl Subscription {
             address_lists,
             unfiltered,
             fetch_log,
+            send_all_closed_account,
         }
     }
 
@@ -252,8 +259,15 @@ impl Subscription {
         self.fetch_log
     }
 
-    /// Returns the kinds the subscription subscribes to: the kinds given rules, and the
-    /// unfiltered kinds named.
+    /// Returns whether every closed account's write comes, whatever the account rules say
+    /// ([`Subscription::send_all_closed_account`]).
+    pub fn sends_all_closed_accounts(&self) -> bool {
+        self.send_all_closed_account
+    }
+
+    /// Returns the kinds the subscription subscribes to: the kinds given rules, the
+    /// unfiltered kinds named, and the account kind for
+    /// [`Subscription::send_all_closed_account`].
     ///
     /// # Returns
     ///
@@ -261,7 +275,10 @@ impl Subscription {
     pub fn kinds(&self) -> Kinds {
         let unfiltered = self.unfiltered;
         [
-            (!self.account_rules.is_empty(), Kind::Account),
+            (
+                !self.account_rules.is_empty() || self.send_all_closed_account,
+                Kind::Account,
+            ),
             (!self.transaction_rules.is_empty(), Kind::Transaction),
             (
                 !self.deshred_transaction_rules.is_empty(),
@@ -452,5 +469,12 @@ impl Subscription {
     /// none. Fixed at the join; it changes nothing without a transaction rule.
     pub fn fetch_log(&mut self) {
         self.fetch_log = true;
+    }
+
+    /// Asks for every account write that leaves the account with 0 lamports (a closed
+    /// account), whatever the account rules say. Subscribes the account kind, with or
+    /// without account rules. Fixed at the join.
+    pub fn send_all_closed_account(&mut self) {
+        self.send_all_closed_account = true;
     }
 }

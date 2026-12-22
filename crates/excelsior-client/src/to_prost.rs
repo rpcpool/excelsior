@@ -67,6 +67,9 @@ impl<B: AsRef<[u8]>> ToProst for excelsior_protoview::Event<B> {
             Some(Payload::BlockFooter(m)) => {
                 Some(P::BlockFooter(v1::BlockFooter::decode(m.into_inner())?))
             }
+            Some(Payload::ClosedTokenAccount(m)) => Some(P::ClosedTokenAccount(
+                v1::ClosedTokenAccount::decode(m.into_inner())?,
+            )),
             Some(Payload::Program(m)) => Some(P::Program(v1::Account::decode(m.into_inner())?)),
             Some(Payload::ProgramBuffer(m)) => {
                 Some(P::ProgramBuffer(v1::ProgramBuffer::decode(m.into_inner())?))
