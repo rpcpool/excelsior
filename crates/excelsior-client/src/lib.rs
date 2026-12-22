@@ -183,8 +183,9 @@
 //!
 //! 1. `BankStarted` comes first. A session starts at a bank boundary: the first event it
 //!    receives with a `bank_id` is a `BankStarted`.
-//! 2. Then the bank's events that your filter matches, account writes, transactions,
-//!    entries, its `BlockMeta` and `BlockFooter`, in any order between kinds.
+//! 2. Then the bank's events that your filter matches, account writes, closed token
+//!    accounts, transactions, entries, its `BlockMeta` and `BlockFooter`, in any order
+//!    between kinds.
 //! 3. Then the slot status `PROCESSED`: every event of the bank was sent, so the block is
 //!    complete.
 //! 4. Then `FINALIZED` once the block is final, or `BankDiscarded` if it never will be.
@@ -229,6 +230,7 @@
 //!         Some(Payload::BlockMeta(meta)) => Step::Event(meta.bank_id()),
 //!         Some(Payload::BlockFooter(footer)) => Step::Event(footer.bank_id()),
 //!         Some(Payload::ProgramBuffer(buffer)) => Step::Event(buffer.bank_id()),
+//!         Some(Payload::ClosedTokenAccount(close)) => Step::Event(close.bank_id()),
 //!         // No bank, or a kind this client predates.
 //!         Some(Payload::DeshredTransaction(_)) | None => Step::NoBank,
 //!     }

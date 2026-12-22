@@ -50,6 +50,8 @@ message Join {
 // or in a list, is a 32-byte public key. Slot statuses and bank events are not
 // filtered: every session receives them.
 message Subscription {
+  // Also match the token accounts a transaction closed (`closed_token_account` events),
+  // judged on what the account held before the close.
   repeated AccountRule account = 1;
   repeated TransactionRule transaction = 2;
   repeated TransactionRule deshred_transaction = 3;
@@ -61,6 +63,9 @@ message Subscription {
   // logs are about 40% of a transaction's bytes.
   bool fetch_log = 7;
   bool block_footer = 8;
+  // Every `account` write that leaves 0 lamports, whatever the account rules; fixed at
+  // the join. See PROTOCOL.md, "Closed accounts".
+  bool send_all_closed_account = 9;
   // The lists the rules above refer to.
   repeated AddressList address_list = 10;
 }
@@ -141,6 +146,8 @@ message TokenAccountCondition {
     Addresses mint_is_none_of = 2;
     Addresses token_owner_is_one_of = 3;
     Addresses token_owner_is_none_of = 4;
+    // The delegate and close authority conditions never hold on a closed token account,
+    // `none_of` included: the close doesn't say what they were.
     Addresses delegate_is_one_of = 5;
     Addresses delegate_is_none_of = 6;
     Addresses close_authority_is_one_of = 7;

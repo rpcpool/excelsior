@@ -247,6 +247,18 @@ fn every_kind() -> Vec<v1::Event> {
             authority: Some(vec![6; 32]),
             data_len: 405_317,
         }),
+        P::ClosedTokenAccount(v1::ClosedTokenAccount {
+            slot: 1,
+            bank_id: 2,
+            pubkey: vec![1; 32],
+            program_id: vec![2; 32],
+            mint: vec![3; 32],
+            token_owner: vec![4; 32],
+            amount: 5,
+            decimals: 6,
+            txn_signature: vec![9; 64],
+            transaction_index: 7,
+        }),
     ]
     .into_iter()
     .map(|payload| v1::Event {
@@ -259,7 +271,7 @@ fn every_kind() -> Vec<v1::Event> {
 #[test]
 fn every_kind_comes_back_whole() {
     let events = every_kind();
-    assert_eq!(events.len(), 11, "one per payload field");
+    assert_eq!(events.len(), 12, "one per payload field");
     for sent in events {
         let view = excelsior_protoview::Event::parse(sent.encode_to_vec()).expect("an event");
         assert_eq!(view.to_prost().expect("decodes"), sent);

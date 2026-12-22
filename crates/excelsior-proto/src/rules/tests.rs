@@ -334,6 +334,33 @@ fn fetch_log_is_off_until_asked_and_kept_by_from_parts() {
     assert!(!Subscription::from_parts(SubscriptionParts::default()).fetches_log());
 }
 
+/// A subscription takes no closed accounts beyond its rules until asked; its parts carry
+/// the choice back.
+#[test]
+fn send_all_closed_account_is_off_until_asked_and_kept_by_from_parts() {
+    let mut subscription = Subscription::new();
+    assert!(!subscription.sends_all_closed_accounts());
+    subscription.send_all_closed_account();
+    assert!(subscription.sends_all_closed_accounts());
+    let parts = SubscriptionParts {
+        send_all_closed_account: true,
+        ..SubscriptionParts::default()
+    };
+    assert!(Subscription::from_parts(parts).sends_all_closed_accounts());
+    let plain = Subscription::from_parts(SubscriptionParts::default());
+    assert!(!plain.sends_all_closed_accounts());
+}
+
+/// The flag subscribes the account kind on its own, without an account rule, and
+/// nothing else.
+#[test]
+fn send_all_closed_account_subscribes_the_account_kind() {
+    let mut subscription = Subscription::new();
+    subscription.send_all_closed_account();
+    assert_eq!(subscription.kinds(), [Kind::Account].into_iter().collect());
+    assert!(subscription.account_rules().is_empty());
+}
+
 /// A sender that refuses a change: the change takes no request id, and the next one
 /// sent takes the id the refused one would have.
 #[test]
