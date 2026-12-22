@@ -81,7 +81,7 @@ Each `SubscribeUpdate` variant has an excelsior `Payload`, except these: `block`
 
 | `SubscribeUpdate` | excelsior `Payload` |
 |---|---|
-| `account` | `Account`, or `Program` and `ProgramBuffer` for the upgradeable BPF loader's accounts |
+| `account` | `Account`, or `Program` and `ProgramBuffer` for the upgradeable BPF loader's accounts; a token account's close also as `ClosedTokenAccount` |
 | `transaction`, `transaction_status` | `Transaction` |
 | `slot` | `SlotStatus`, `BankStarted`, `BankDiscarded` |
 | `block_meta`, `entry`, `block_footer` | `BlockMeta`, `Entry`, `BlockFooter` |
@@ -202,6 +202,21 @@ loop {
     }
 }
 ```
+
+### Closed accounts
+
+A closed account comes as an `Account` write with 0 lamports, with its owner and data gone. A token account's close also comes as a `ClosedTokenAccount`, with its token program, mint, token owner and balance before the close. Your account rules match it as the account was before the close: the token accounts of a list of wallets above get their closes too.
+
+To get every closed account, whatever your account rules, call `send_all_closed_account()`. Like `fetch_log()`, it is fixed when the session joins. It sends a lot of events: every account the cluster closes.
+
+```rust
+use excelsior_client::Subscription;
+
+let mut subscription = Subscription::new();
+subscription.send_all_closed_account();
+```
+
+[PROTOCOL.md](proto/excelsior/v1/PROTOCOL.md#closed-accounts) has the details.
 
 ## Changing the filter
 

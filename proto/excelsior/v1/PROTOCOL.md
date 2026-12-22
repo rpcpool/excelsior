@@ -762,12 +762,13 @@ Every `Event` carries one payload.
 order, and you receive the events your filter matches in that order. It respects
 causality inside the validator: for example, a transaction's account writes come before
 the transaction, and every account write of a block comes before its block meta.
+A transaction's closed token accounts come before the transaction too.
 
 **The kinds:**
 
 | Kind (`Subscription` field) | Payload | Filtered by |
 |---|---|---|
-| `account` | `Account`: an account written while a block was processed; a large account's write may arrive in an account delta frame (see [Account deltas](#account-deltas)) | account rules |
+| `account` | `Account`: an account written while a block was processed; a large account's write may arrive in an account delta frame (see [Account deltas](#account-deltas)). `ClosedTokenAccount`: a token account a transaction closed (see [Closed accounts](#closed-accounts)) | account rules; `send_all_closed_account` |
 | `transaction` | `Transaction`: an executed transaction and its result | transaction rules |
 | `deshred_transaction` | `DeshredTransaction`, before execution | deshred transaction rules |
 | `entry` | `Entry` | not filtered |
@@ -889,6 +890,24 @@ validator produces them, and follow commitment through `SlotStatus`. Within one 
 `Transaction.index` to order transactions; arrival order isn't guaranteed to match
 either. A slot can see several banks (forks, Alpenglow restarts), so key block state on
 `bank_id`, not `slot`.
+
+### Closed accounts
+
+A transaction closes an account when it leaves the account with 0 lamports. The validator then deletes the account. You can see a close in two ways.
+
+- **Every close is an `Account` write with 0 lamports.** It usually has no data and the System program as its owner. Your account rules see it as written: a rule on its address matches it, but a rule on its old owner or its data doesn't, because they are gone.
+- **A token account's close is also a `ClosedTokenAccount`.** It carries the token program that owned the account (`program_id`), its `mint`, its `token_owner`, and its `amount` and `decimals` before the close. It also carries the closing transaction's `txn_signature` and `transaction_index`.
+- **The server builds a `ClosedTokenAccount` from the closing transaction's token balances.** So it comes before that transaction in the stream, in no set order with the account's `Account` write. Only a transaction that succeeded closes an account. You get no `ClosedTokenAccount` for a token account created and closed in one transaction, or for one whose mint was closed earlier: the validator lists neither in the token balances. You still get the `Account` write.
+- **Your account rules match a `ClosedTokenAccount` as the account was before the close.** `address_is_*` and `owner_is_*` test its address and its token program. A `token_account` rule tests its program, address, mint and token owner. A close carries no delegate and no close authority, so no condition on them holds, `none_of` included: a rule with such a condition never matches a close. A `token_mint` rule or a discriminated rule never matches a close.
+- **A rule that matches both gives you both.** An `any` rule, or an `address_is_one_of` that names the account, gets the `Account` write and the `ClosedTokenAccount`.
+
+**`send_all_closed_account`** sends you every `Account` write that leaves 0 lamports, whatever your account rules.
+
+- It subscribes the `account` kind, so a `Join` that sets only this flag is accepted. It is fixed at the `Join`.
+- It adds no `ClosedTokenAccount`: those still go by your account rules.
+- The close of a program, a program data account or a buffer is a `PROGRAM` event (see [Programs](#programs)), so this flag doesn't send it.
+- Some accounts are written with 0 lamports without having been open. The incinerator (`1nc1nerator11111111111111111111111111111111`) is written with 0 lamports at the end of every block.
+- Every close on the cluster is many events. A client that can't keep up is disconnected as `SLOW_CONSUMER` (see [Filters](#filters)).
 
 ## Account deltas
 
@@ -1056,11 +1075,14 @@ condition    = field is one of [a, b, …]    some value of the field is listed 
 - **You receive the kinds you give rules** (`account`, `transaction`,
   `deshred_transaction`, `program`), **plus the unfiltered kinds you set** (`entry`,
   `block_meta`, `block_footer`), **plus the bank events and slot statuses**, which every
-  session receives. The kinds never change on this connection; a kind whose rules an
-  update all removes receives nothing until a rule is added. A `Join` with neither rules
-  nor an unfiltered kind is refused with `NO_KINDS`.
+  session receives. `send_all_closed_account` also subscribes `account`. The kinds never
+  change on this connection; a kind whose rules an update all removes receives nothing
+  until a rule is added. A `Join` with no rules, no unfiltered kind and no
+  `send_all_closed_account` is refused with `NO_KINDS`.
 - **Transactions come without their log messages unless you set `fetch_log`.** It is
   fixed at the `Join`, like the kinds; set without transaction rules, it has no effect.
+- **`send_all_closed_account` sends every account write that leaves 0 lamports,** whatever
+  your account rules. It is fixed at the `Join`. See [Closed accounts](#closed-accounts).
 - **A rule needs at least one condition, or `any`,** never both. A rule with neither is
   refused, so a forgotten condition never turns into a firehose.
 - **`rule_id` is yours:** unique in the session, across kinds, from 1. An update names a
@@ -1199,7 +1221,7 @@ restarting its stream (its message then says "join again").
 |---|---|---|---|
 | 1 | `UNSUPPORTED_VERSION` | Your hello's `protocol_version` isn't 1. | Upgrade your client. |
 | 2 | `UNAUTHENTICATED` | Your hello's token is missing or unknown, for the server name you connected to. | Check your token; reconnecting with the same one is refused again. |
-| 3 | `NO_KINDS` | Your `Join` gives no rule and sets no unfiltered kind. | Ask for at least one kind. |
+| 3 | `NO_KINDS` | Your `Join` gives no rule, sets no unfiltered kind and doesn't set `send_all_closed_account`. | Ask for at least one kind. |
 | 4 | `INVALID_FILTER` | Your `Join` is malformed, an address isn't 32 bytes, a message field appears twice, or a rule or list can't do what it asks (see [Filters](#filters)). An `UpdateFilter` sent in place of the `Join` gets it too. Also ends a session, for such an `UpdateFilter` (see [Changing the filter](#changing-the-filter)), or one without a `change`. | Fix your `Join` or your update. |
 | 5 | `TOO_MANY_KEYS` | Your rules list more addresses than your limit (4,000 by default, counted once per condition that lists them), or your `Join` is longer than the client frame limit (256 KiB by default). Also ends a session, for an `UpdateFilter` whose result would exceed the limit: a delta's duplicates, and removals of addresses a list doesn't have, don't count. | List fewer addresses; add the rest with `UpdateFilter` if the limit allows. |
 | 6 | `SERVER_FULL` | The server has no room for another subscriber. | Retry later, with backoff. |
