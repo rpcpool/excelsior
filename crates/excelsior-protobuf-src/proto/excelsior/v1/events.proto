@@ -423,6 +423,8 @@ enum RewardType {
   REWARD_TYPE_DEACTIVATED_STAKE = 5;
   // The burn of a validator admission ticket; the lamports are negative.
   REWARD_TYPE_VAT_DEBIT = 6;
+  // A stake account's share of its validator's block revenue, paid in the epoch's rewards.
+  REWARD_TYPE_BLOCK_REVENUE_SHARING = 7;
 }
 
 // ---------------------------------------------------------------------------------------
