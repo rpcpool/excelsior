@@ -226,7 +226,7 @@ dependencies = [
 
 [[package]]
 name = "excelsior-client"
-version = "0.0.1"
+version = "0.0.1-rc1"
 dependencies = [
  "aws-lc-rs",
  "bytesize",
@@ -256,7 +256,7 @@ dependencies = [
 
 [[package]]
 name = "excelsior-prost"
-version = "0.0.1"
+version = "0.0.1-rc1"
 dependencies = [
  "prost",
  "prost-build",
@@ -265,7 +265,7 @@ dependencies = [
 
 [[package]]
 name = "excelsior-proto"
-version = "0.0.1"
+version = "0.0.1-rc1"
 dependencies = [
  "curve25519-dalek",
  "excelsior-prost",
@@ -277,7 +277,7 @@ dependencies = [
 
 [[package]]
 name = "excelsior-protoview"
-version = "0.0.1"
+version = "0.0.1-rc1"
 dependencies = [
  "protoview",
  "protoview-build",
@@ -285,7 +285,7 @@ dependencies = [
 
 [[package]]
 name = "excelsior-wire"
-version = "0.0.1"
+version = "0.0.1-rc1"
 dependencies = [
  "crc32fast",
  "thiserror",
