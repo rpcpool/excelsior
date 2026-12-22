@@ -1,11 +1,12 @@
 [package]
 name = "excelsior-client"
 description = "A client for excelsior's TCP event stream"
-version = "0.0.1-rc1"
+version = "0.1.0-rc1"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 license-file.workspace = true
+repository.workspace = true
 
 [features]
 default = ["tls"]

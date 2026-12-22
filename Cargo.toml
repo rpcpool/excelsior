@@ -7,15 +7,16 @@ edition = "2024"
 rust-version = "1.98.1"
 license = "Apache-2.0"
 license-file = "LICENSE"
+repository = "https://github.com/rpcpool/excelsior"
 
 [workspace.dependencies]
-# The workspace's own crates.
-excelsior-client = { path = "crates/excelsior-client" }
-excelsior-prost = { path = "crates/excelsior-prost" }
-excelsior-proto = { path = "crates/excelsior-proto" }
-excelsior-protobuf-src = { path = "crates/excelsior-protobuf-src" }
-excelsior-protoview = { path = "crates/excelsior-protoview" }
-excelsior-wire = { path = "crates/excelsior-wire" }
+# The workspace's own crates, published together at one exact version.
+excelsior-client = { path = "crates/excelsior-client", version = "=0.1.0-rc1" }
+excelsior-prost = { path = "crates/excelsior-prost", version = "=0.1.0-rc1" }
+excelsior-proto = { path = "crates/excelsior-proto", version = "=0.1.0-rc1" }
+excelsior-protobuf-src = { path = "crates/excelsior-protobuf-src", version = "=0.1.0-rc1" }
+excelsior-protoview = { path = "crates/excelsior-protoview", version = "=0.1.0-rc1" }
+excelsior-wire = { path = "crates/excelsior-wire", version = "=0.1.0-rc1" }
 
 # The client's TLS records: AES-GCM with VAES and AVX-512 where the CPU has them, chosen
 # at runtime; see `excelsior-client`'s `rt::mio::tls::record`.
