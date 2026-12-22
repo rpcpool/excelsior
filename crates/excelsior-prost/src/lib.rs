@@ -36,11 +36,34 @@ pub mod v1 {
     include!(concat!(env!("OUT_DIR"), "/excelsior.v1.rs"));
 }
 
+/// The include root of the `.proto` files these types are generated from:
+/// `excelsior/v1/session.proto` and `excelsior/v1/events.proto` are below it.
+///
+/// For a build script that generates code of its own from the schema, with this crate as a
+/// build dependency. It is the directory in the source tree this crate was built from, so
+/// it exists for a path or git dependency.
+pub const PROTO_INCLUDE_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../proto");
+
 #[cfg(test)]
 mod tests {
     use prost::Message;
 
-    use super::v1::{self, *};
+    use super::{
+        PROTO_INCLUDE_DIR,
+        v1::{self, *},
+    };
+
+    /// The include root holds both `.proto` files of package `excelsior.v1`.
+    #[test]
+    fn the_include_root_holds_the_schema() {
+        let root = std::path::Path::new(PROTO_INCLUDE_DIR);
+        for file in ["excelsior/v1/session.proto", "excelsior/v1/events.proto"] {
+            assert!(
+                root.join(file).is_file(),
+                "{file} is not below {PROTO_INCLUDE_DIR}"
+            );
+        }
+    }
 
     /// Every message the client sends round-trips.
     #[test]
